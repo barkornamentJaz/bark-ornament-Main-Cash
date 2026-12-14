@@ -1,6 +1,9 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vouchers - Bark Ornament</title>
@@ -441,12 +444,17 @@ printVoucher=function(id){uVoucher(id);$('sheet').className='voucher';};
 #sheet.pdf{width:190mm;max-width:none;margin:0;padding:0}
 #sheet.pdf.voucher{min-height:270mm}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.14.0/dist/html2pdf.bundle.min.js"></script>
+<script>
+/* PDF library (~900 KB) is loaded only when "Download PDF" is pressed, so pages open faster */
+let _pdfLib;const loadPdf=()=>_pdfLib||(_pdfLib=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/html2pdf.js@0.14.0/dist/html2pdf.bundle.min.js';s.onload=ok;s.onerror=()=>{_pdfLib=null;no();};document.head.appendChild(s);}));
+</script>
 <script>
 (function(){
   const b=document.createElement('button');b.className='btn';b.type='button';b.textContent='Download PDF';
   const failed=()=>msg('PDF could not be made. Press Print and choose Save as PDF.',true);
-  b.onclick=function(){
+  b.onclick=async function(){
+    try{b.disabled=true;await loadPdf();}catch(e){b.disabled=false;return failed();}
+    b.disabled=false;
     if(typeof html2pdf==='undefined')return failed();
     const sheet=$('sheet'),title=sheet.querySelector('.title');
     const name=(title?title.textContent:'report').trim().replace(/\s+/g,'_')+'_'+D.today+'.pdf';
