@@ -398,5 +398,32 @@ function csv(){
 start();
 
 </script>
+<script>
+SCREENS.list=function(){
+  const date=(id,l)=>field(l,input(id,'date','','onchange="listRows()"'));
+  card('<h2>All Vouchers</h2><div class="row">'+date('f_from','From date')+date('f_to','To date')
+    +uSelect('f_acc','Account',[...new Set(D.vouchers.flatMap(v=>v.lines.map(l=>l.account)))],'listRows','All accounts')
+    +'</div><div class="row">'+uSelect('f_name','Name (Paid To)',[...new Set(D.vouchers.map(v=>v.payee))],'listRows','All names')
+    +field('Description or voucher no',input('f_q','text','','oninput="listRows()"'),'flex:2')
+    +'<button class="btn alt" onclick="go(\'list\')">Clear</button>'+uBtn('uListPrint')+'</div><div id="out"></div>');
+  listRows();
+};
+function listRows(){
+  const acc=uVal('f_acc'),name=uVal('f_name'),q=uVal('f_q').toLowerCase();let total=0,n=0,rows='';
+  newest(D.vouchers).forEach(v=>{
+    if(!uIn(v.date,uVal('f_from'),uVal('f_to'))||(name&&v.payee!==name))return;
+    const noHit=String(v.no).toLowerCase().includes(q);
+    const lines=v.lines.filter(l=>(!acc||l.account===acc)&&(noHit||String(l.desc||'').toLowerCase().includes(q)));
+    if(!lines.length)return;
+    const amt=sum(lines,l=>l.amount);total+=Math.round(amt*100);n++;
+    rows+='<tr><td>'+esc(v.no)+'</td><td>'+day(v.date)+'</td><td>'+esc(v.payee)+'</td><td>'+lines.map(l=>'<b>'+esc(l.account)+'</b> '+esc(l.desc)+(lines.length>1?' ('+money(l.amount)+')':'')).join('<br>')+'</td><td class="r">'+money(amt)+'</td><td class="r"><button class="btn sm" onclick="printVoucher(\''+v.id+'\')">Print</button> '+actions('vouchers',v.id)+'</td></tr>';
+  });
+  $('out').innerHTML=table(['No','Date','Paid To','Account / Description','>Amount',''],rows,'<tr class="total"><td colspan="4">TOTAL ('+n+' vouchers)</td><td class="r">'+money(total/100)+'</td></tr>');
+}
+function uListPrint(){
+  const sub=uPeriod()+[uVal('f_acc'),uVal('f_name'),uVal('f_q')].filter(Boolean).map(x=>' | '+x).join('');
+  uPrint('VOUCHER LIST',sub,$('out').innerHTML);
+}
+</script>
 </body>
 </html>
