@@ -436,5 +436,27 @@ const uShow=showPrint,uVoucher=printVoucher;
 showPrint=function(h){uShow(h);$('sheet').className='';};
 printVoucher=function(id){uVoucher(id);$('sheet').className='voucher';};
 </script>
+<style>
+@page{size:A4 portrait;margin:10mm}
+#sheet.pdf{width:190mm;max-width:none;margin:0;padding:0}
+#sheet.pdf.voucher{min-height:270mm}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.14.0/dist/html2pdf.bundle.min.js"></script>
+<script>
+(function(){
+  const b=document.createElement('button');b.className='btn';b.type='button';b.textContent='Download PDF';
+  const failed=()=>msg('PDF could not be made. Press Print and choose Save as PDF.',true);
+  b.onclick=function(){
+    if(typeof html2pdf==='undefined')return failed();
+    const sheet=$('sheet'),title=sheet.querySelector('.title');
+    const name=(title?title.textContent:'report').trim().replace(/\s+/g,'_')+'_'+D.today+'.pdf';
+    sheet.classList.add('pdf');b.disabled=true;scrollTo(0,0);
+    html2pdf().set({margin:10,filename:name,image:{type:'jpeg',quality:0.95},html2canvas:{scale:2,scrollY:0},
+      jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['tr','.signs']}})
+      .from(sheet).save().catch(failed).then(()=>{sheet.classList.remove('pdf');b.disabled=false;});
+  };
+  document.querySelector('#print .bar button').after(' ',b);
+})();
+</script>
 </body>
 </html>
